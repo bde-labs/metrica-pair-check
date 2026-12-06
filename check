@@ -1,0 +1,24 @@
+#!/bin/bash
+# Runs the metrica-pair-check tests offline from this directory. Creates no files.
+set -euo pipefail
+cd "$(dirname "$0")"
+export PYTHONDONTWRITEBYTECODE=1
+python3 -B -m unittest discover -s tests -t . -v
+set +e
+python3 -B -m metrica_pair_check > /dev/null 2>&1
+code=$?
+set -e
+if [ "$code" -ne 2 ]; then
+  echo "expected exit 2 for a run with no files, got $code" >&2
+  exit 1
+fi
+python3 -B -m metrica_pair_check --home samples/home.csv --away samples/away.csv --events samples/events.csv > /dev/null
+set +e
+python3 -B -m metrica_pair_check --home samples/home-gap.csv --away samples/away.csv > /dev/null 2>&1
+code=$?
+set -e
+if [ "$code" -ne 1 ]; then
+  echo "expected exit 1 for samples/home-gap.csv, got $code" >&2
+  exit 1
+fi
+echo "check: all tests passed and the CLI exits 2 on a usage error"
